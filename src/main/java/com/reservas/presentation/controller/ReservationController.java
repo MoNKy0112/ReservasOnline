@@ -4,6 +4,7 @@ import com.reservas.domain.model.Reservation;
 import com.reservas.application.service.ReservationService;
 import com.reservas.presentation.dto.CreateReservationRequest;
 import com.reservas.presentation.dto.ReservationResponse;
+import com.reservas.presentation.util.SecurityUtils;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,19 +18,21 @@ import java.util.UUID;
 public class ReservationController {
 
     private final ReservationService reservationService;
+    private final SecurityUtils securityUtils;
 
-    public ReservationController(ReservationService reservationService) {
+    public ReservationController(ReservationService reservationService, SecurityUtils securityUtils) {
         this.reservationService = reservationService;
+        this.securityUtils = securityUtils;
     }
 
     @PostMapping
     public ResponseEntity<ReservationResponse> createReservation(
             @Valid @RequestBody CreateReservationRequest request) {
-        UUID userId = getCurrentUserId();
+        UUID userId = securityUtils.getCurrentUserId();
         Reservation reservation = reservationService.createReservation(
                 userId, request.resourceId(), request.date(),
                 request.startTime(), request.endTime());
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(reservation));
     }
 
     @GetMapping("/{id}")
@@ -40,14 +43,14 @@ public class ReservationController {
 
     @GetMapping("/my")
     public ResponseEntity<List<ReservationResponse>> getMyReservations() {
-        UUID userId = getCurrentUserId();
+        UUID userId = securityUtils.getCurrentUserId();
         List<Reservation> reservations = reservationService.getUserReservations(userId);
         return ResponseEntity.ok(reservations.stream().map(this::toResponse).toList());
     }
 
     @PostMapping("/{id}/cancel")
     public ResponseEntity<ReservationResponse> cancelReservation(@PathVariable UUID id) {
-        UUID userId = getCurrentUserId();
+        UUID userId = securityUtils.getCurrentUserId();
         Reservation cancelled = reservationService.cancelReservation(id, userId);
         return ResponseEntity.ok(toResponse(cancelled));
     }
@@ -59,9 +62,5 @@ public class ReservationController {
                 r.getStatus(),
                 new ReservationResponse.MoneyResponse(r.getTotalPrice().amount(), r.getTotalPrice().currency()),
                 r.getExpiresAt(), r.getCreatedAt());
-    }
-
-    private UUID getCurrentUserId() {
-        return UUID.randomUUID();
     }
 }

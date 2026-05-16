@@ -24,7 +24,7 @@ public class GlobalExceptionHandler {
         HttpStatus status = switch (ex.getErrorCode()) {
             case "RESOURCE_NOT_FOUND", "RESERVATION_NOT_FOUND", "PAYMENT_NOT_FOUND",
                  "CONFIG_NOT_FOUND", "BLOCK_NOT_FOUND" -> HttpStatus.NOT_FOUND;
-            case "UNAUTHORIZED" -> HttpStatus.UNAUTHORIZED;
+            case "UNAUTHORIZED", "INVALID_CREDENTIALS" -> HttpStatus.UNAUTHORIZED;
             case "RESOURCE_NOT_AVAILABLE", "CONFLICT_WITH_CONFIRMED_RESERVATION",
                  "EMAIL_ALREADY_EXISTS", "BLOCK_OVERLAP" -> HttpStatus.CONFLICT;
             case "MINIMUM_ADVANCE_NOT_MET", "MAX_DURATION_EXCEEDED",
