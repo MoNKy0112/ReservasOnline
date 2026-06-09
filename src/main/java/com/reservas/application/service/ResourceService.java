@@ -6,6 +6,7 @@ import com.reservas.domain.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.reservas.presentation.dto.AvailabilityResponse.SlotInfo;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
@@ -85,7 +86,7 @@ public class ResourceService {
     }
 
     @Transactional(readOnly = true)
-    public Map<String, String> getAvailability(UUID resourceId, LocalDate date) {
+    public List<SlotInfo> getAvailability(UUID resourceId, LocalDate date, String filterStatus) {
         Resource resource = resourceRepository.findById(resourceId)
                 .orElseThrow(() -> new DomainException("RESOURCE_NOT_FOUND", "Resource not found"));
 
@@ -96,23 +97,25 @@ public class ResourceService {
                 .toList();
         List<ScheduleBlock> blocks = scheduleBlockRepository.findByResourceIdAndDate(resourceId, date);
 
-        Map<String, String> availability = new LinkedHashMap<>();
+        List<SlotInfo> result = new ArrayList<>();
         for (TimeSlot slot : slots) {
-            String key = slot.getStartTime() + "-" + slot.getEndTime();
             boolean isOccupied = confirmed.stream()
                     .anyMatch(r -> r.overlapsWith(date, slot.getStartTime(), slot.getEndTime()));
             boolean isBlocked = blocks.stream()
                     .anyMatch(b -> b.overlapsWith(date, slot.getStartTime(), slot.getEndTime()));
 
-            if (isBlocked) {
-                availability.put(key, "BLOCKED");
-            } else if (isOccupied) {
-                availability.put(key, "OCCUPIED");
-            } else {
-                availability.put(key, "AVAILABLE");
+            Optional<ScheduleBlock> matchingBlock = blocks.stream()
+                    .filter(b -> b.overlapsWith(date, slot.getStartTime(), slot.getEndTime()))
+                    .findFirst();
+
+            String status = isOccupied ? "OCCUPIED" : isBlocked ? "BLOCKED" : "AVAILABLE";
+            String reason = isBlocked && matchingBlock.isPresent() ? matchingBlock.get().getReason().name() : null;
+
+            if (filterStatus == null || filterStatus.equalsIgnoreCase(status)) {
+                result.add(new SlotInfo(slot.getStartTime(), slot.getEndTime(), status, reason));
             }
         }
-        return availability;
+        return result;
     }
 
     private void generateSlots(UUID resourceId, ResourceConfig config) {

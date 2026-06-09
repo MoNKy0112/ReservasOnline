@@ -1,10 +1,8 @@
 package com.reservas.application.service;
 
 import com.reservas.domain.exception.DomainException;
-import com.reservas.domain.model.Payment;
-import com.reservas.domain.model.PaymentStatus;
-import com.reservas.domain.model.Reservation;
-import com.reservas.domain.model.ReservationStatus;
+import com.reservas.domain.model.*;
+import com.reservas.domain.repository.PaymentGateway;
 import com.reservas.domain.repository.PaymentRepository;
 import com.reservas.domain.repository.ReservationRepository;
 import org.slf4j.Logger;
@@ -21,16 +19,59 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final ReservationRepository reservationRepository;
+    private final PaymentGatewayRouter gatewayRouter;
 
-    public PaymentService(PaymentRepository paymentRepository, ReservationRepository reservationRepository) {
+    public PaymentService(PaymentRepository paymentRepository,
+                          ReservationRepository reservationRepository,
+                          PaymentGatewayRouter gatewayRouter) {
         this.paymentRepository = paymentRepository;
         this.reservationRepository = reservationRepository;
+        this.gatewayRouter = gatewayRouter;
+    }
+
+    @Transactional
+    public PaymentGateway.CreateOrderResponse createPayment(UUID reservationId, PaymentProvider provider, String customerEmail) {
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new DomainException("RESERVATION_NOT_FOUND", "Reservation not found"));
+
+        if (reservation.getStatus() != ReservationStatus.PENDING_PAYMENT) {
+            throw new DomainException("INVALID_RESERVATION_FOR_PAYMENT",
+                    "Reservation is not in PENDING_PAYMENT status");
+        }
+
+        if (paymentRepository.findByReservationId(reservationId).isPresent()) {
+            throw new DomainException("PAYMENT_ALREADY_EXISTS", "A payment already exists for this reservation");
+        }
+
+        if (reservation.isExpired()) {
+            throw new DomainException("PAYMENT_EXPIRED", "Payment window has expired");
+        }
+
+        String providerReference = provider.name() + "-" + UUID.randomUUID().toString().substring(0, 8);
+
+        Payment payment = new Payment(reservationId, provider,
+                reservation.getTotalPrice(), providerReference);
+        payment = paymentRepository.save(payment);
+
+        PaymentGateway gateway = gatewayRouter.route(provider);
+        PaymentGateway.CreateOrderRequest request = new PaymentGateway.CreateOrderRequest(
+                payment.getId(),
+                providerReference,
+                payment.getAmount(),
+                payment.getCurrency(),
+                customerEmail,
+                "Reservation " + reservation.getId().toString().substring(0, 8)
+        );
+
+        PaymentGateway.CreateOrderResponse orderResponse = gateway.createOrder(request);
+        return orderResponse;
     }
 
     @Transactional
     public Payment processWebhook(String providerReference, String transactionState, String amount, String currency) {
         Payment payment = paymentRepository.findByProviderReference(providerReference)
-                .orElseThrow(() -> new DomainException("PAYMENT_NOT_FOUND", "Payment not found for reference: " + providerReference));
+                .orElseThrow(() -> new DomainException("PAYMENT_NOT_FOUND",
+                        "Payment not found for reference: " + providerReference));
 
         if (payment.getStatus() == PaymentStatus.APPROVED) {
             log.info("Webhook already processed for reference: {}", providerReference);
@@ -60,5 +101,11 @@ public class PaymentService {
     public Payment getPayment(UUID id) {
         return paymentRepository.findById(id)
                 .orElseThrow(() -> new DomainException("PAYMENT_NOT_FOUND", "Payment not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean verifyWebhookSignature(String signature, PaymentProvider provider, String... params) {
+        PaymentGateway gateway = gatewayRouter.route(provider);
+        return gateway.verifySignature(signature, params);
     }
 }

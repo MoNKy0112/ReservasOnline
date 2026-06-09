@@ -97,21 +97,50 @@ public class ReservationService {
     }
 
     private void validateAvailability(UUID resourceId, LocalDate date, LocalTime start, LocalTime end) {
-        List<Reservation> confirmed = reservationRepository.findByResourceIdAndDate(resourceId, date);
-        boolean hasConflict = confirmed.stream()
-                .filter(r -> r.getStatus() == ReservationStatus.CONFIRMED)
-                .anyMatch(r -> r.overlapsWith(date, start, end));
+        List<TimeSlot> allSlots = timeSlotRepository.findByResourceIdAndDate(resourceId, date);
 
-        if (hasConflict) {
-            throw new ResourceNotAvailableException("Resource is already reserved for the requested time slot");
+        TimeSlot startSlot = allSlots.stream()
+                .filter(s -> s.getStartTime().equals(start))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotAvailableException(
+                        "The start time does not match any available slot"));
+
+        TimeSlot endSlot = allSlots.stream()
+                .filter(s -> s.getEndTime().equals(end))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotAvailableException(
+                        "The end time does not match any available slot"));
+
+        if (startSlot.getStartTime().isAfter(endSlot.getStartTime())) {
+            throw new ResourceNotAvailableException("The start time must be before the end time");
         }
 
-        List<ScheduleBlock> blocks = scheduleBlockRepository.findByResourceIdAndDate(resourceId, date);
-        boolean hasBlock = blocks.stream()
-                .anyMatch(b -> b.overlapsWith(date, start, end));
+        List<TimeSlot> requestedSlots = allSlots.stream()
+                .filter(s -> !s.getEndTime().isBefore(start) && !s.getStartTime().isAfter(end.minusMinutes(1)))
+                .toList();
 
-        if (hasBlock) {
-            throw new ResourceNotAvailableException("Resource is blocked for the requested time slot");
+        List<Reservation> existing = reservationRepository.findByResourceIdAndDate(resourceId, date)
+                .stream()
+                .filter(r -> r.getStatus() == ReservationStatus.CONFIRMED
+                        || (r.getStatus() == ReservationStatus.PENDING_PAYMENT && !r.isExpired()))
+                .toList();
+
+        List<ScheduleBlock> blocks = scheduleBlockRepository.findByResourceIdAndDate(resourceId, date);
+
+        for (TimeSlot slot : requestedSlots) {
+            boolean hasConflict = existing.stream()
+                    .anyMatch(r -> r.overlapsWith(date, slot.getStartTime(), slot.getEndTime()));
+            if (hasConflict) {
+                throw new ResourceNotAvailableException(
+                        "Resource not available from " + slot.getStartTime() + " to " + slot.getEndTime());
+            }
+
+            boolean hasBlock = blocks.stream()
+                    .anyMatch(b -> b.overlapsWith(date, slot.getStartTime(), slot.getEndTime()));
+            if (hasBlock) {
+                throw new ResourceNotAvailableException(
+                        "Resource is blocked from " + slot.getStartTime() + " to " + slot.getEndTime());
+            }
         }
     }
 }

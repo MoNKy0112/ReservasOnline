@@ -3,8 +3,6 @@ package com.reservas.presentation.controller;
 import com.reservas.domain.model.*;
 import com.reservas.application.service.ResourceService;
 import com.reservas.presentation.dto.*;
-import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -35,24 +33,23 @@ public class ResourceController {
     }
 
     @GetMapping("/{id}/availability")
-    public ResponseEntity<AvailabilityResponse> getAvailability(
-            @PathVariable UUID id,
-            @RequestParam LocalDate date) {
-        var availability = resourceService.getAvailability(id, date);
-        return ResponseEntity.ok(new AvailabilityResponse(id.toString(), date.toString(), availability));
+    public ResponseEntity<AvailabilityResponse> getAvailability(@PathVariable UUID id,
+            @RequestParam LocalDate date, @RequestParam(required = false) String status) {
+        var availability = resourceService.getAvailability(id, date, status);
+        return ResponseEntity
+                .ok(new AvailabilityResponse(id.toString(), date.toString(), availability));
     }
 
     private ResourceResponse toResponse(Resource r) {
         ResourceResponse.ResourceConfigResponse configResp = null;
         if (r.getConfig() != null) {
             ResourceConfig c = r.getConfig();
-            configResp = new ResourceResponse.ResourceConfigResponse(
-                    c.getId(), c.getMinTime(), c.getMaxTime(),
-                    c.getSlotDurationMinutes(), c.isAutoGenerateSlots(), c.getGenerateDaysAhead());
+            configResp = new ResourceResponse.ResourceConfigResponse(c.getId(), c.getMinTime(),
+                    c.getMaxTime(), c.getSlotDurationMinutes(), c.isAutoGenerateSlots(),
+                    c.getGenerateDaysAhead());
         }
-        return new ResourceResponse(
-                r.getId(), r.getName(), r.getDescription(), r.getType(),
-                r.getPricePerSlot().amount(), r.getPricePerSlot().currency(),
-                r.isActive(), configResp, r.getCreatedAt());
+        return new ResourceResponse(r.getId(), r.getName(), r.getDescription(), r.getType(),
+                r.getPricePerSlot().amount(), r.getPricePerSlot().currency(), r.isActive(),
+                configResp, r.getCreatedAt());
     }
 }

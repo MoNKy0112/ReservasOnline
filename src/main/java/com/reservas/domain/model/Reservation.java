@@ -3,13 +3,14 @@ package com.reservas.domain.model;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
 
 public class Reservation {
 
     private static final int MAX_RESERVATION_HOURS = 2;
-    private static final int MIN_ADVANCE_MINUTES = 60;
+    private static final int MIN_ADVANCE_HOURS = 1;
 
     private UUID id;
     private UUID userId;
@@ -24,8 +25,8 @@ public class Reservation {
 
     public Reservation() {}
 
-    public Reservation(UUID userId, UUID resourceId, LocalDate date,
-                       LocalTime startTime, LocalTime endTime, Money totalPrice) {
+    public Reservation(UUID userId, UUID resourceId, LocalDate date, LocalTime startTime,
+            LocalTime endTime, Money totalPrice) {
         this.id = UUID.randomUUID();
         this.userId = userId;
         this.resourceId = resourceId;
@@ -39,7 +40,7 @@ public class Reservation {
     }
 
     public static Reservation create(UUID userId, UUID resourceId, LocalDate date,
-                                     LocalTime startTime, LocalTime endTime, Money totalPrice) {
+            LocalTime startTime, LocalTime endTime, Money totalPrice) {
         return new Reservation(userId, resourceId, date, startTime, endTime, totalPrice);
     }
 
@@ -51,8 +52,10 @@ public class Reservation {
     }
 
     public void cancel() {
-        if (this.status != ReservationStatus.CONFIRMED && this.status != ReservationStatus.PENDING_PAYMENT) {
-            throw new IllegalStateException("Only confirmed or pending reservations can be cancelled");
+        if (this.status != ReservationStatus.CONFIRMED
+                && this.status != ReservationStatus.PENDING_PAYMENT) {
+            throw new IllegalStateException(
+                    "Only confirmed or pending reservations can be cancelled");
         }
         this.status = ReservationStatus.CANCELLED;
     }
@@ -64,32 +67,93 @@ public class Reservation {
     }
 
     public boolean isExpired() {
-        return this.status == ReservationStatus.PENDING_PAYMENT && Instant.now().isAfter(this.expiresAt);
+        return this.status == ReservationStatus.PENDING_PAYMENT
+                && Instant.now().isAfter(this.expiresAt);
     }
 
-    public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-    public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
-    public UUID getResourceId() { return resourceId; }
-    public void setResourceId(UUID resourceId) { this.resourceId = resourceId; }
-    public LocalDate getDate() { return date; }
-    public void setDate(LocalDate date) { this.date = date; }
-    public LocalTime getStartTime() { return startTime; }
-    public void setStartTime(LocalTime startTime) { this.startTime = startTime; }
-    public LocalTime getEndTime() { return endTime; }
-    public void setEndTime(LocalTime endTime) { this.endTime = endTime; }
-    public ReservationStatus getStatus() { return status; }
-    public void setStatus(ReservationStatus status) { this.status = status; }
-    public Money getTotalPrice() { return totalPrice; }
-    public void setTotalPrice(Money totalPrice) { this.totalPrice = totalPrice; }
-    public Instant getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
-    public Instant getExpiresAt() { return expiresAt; }
-    public void setExpiresAt(Instant expiresAt) { this.expiresAt = expiresAt; }
+    public UUID getId() {
+        return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public void setUserId(UUID userId) {
+        this.userId = userId;
+    }
+
+    public UUID getResourceId() {
+        return resourceId;
+    }
+
+    public void setResourceId(UUID resourceId) {
+        this.resourceId = resourceId;
+    }
+
+    public LocalDate getDate() {
+        return date;
+    }
+
+    public void setDate(LocalDate date) {
+        this.date = date;
+    }
+
+    public LocalTime getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(LocalTime startTime) {
+        this.startTime = startTime;
+    }
+
+    public LocalTime getEndTime() {
+        return endTime;
+    }
+
+    public void setEndTime(LocalTime endTime) {
+        this.endTime = endTime;
+    }
+
+    public ReservationStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ReservationStatus status) {
+        this.status = status;
+    }
+
+    public Money getTotalPrice() {
+        return totalPrice;
+    }
+
+    public void setTotalPrice(Money totalPrice) {
+        this.totalPrice = totalPrice;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
+
+    public void setExpiresAt(Instant expiresAt) {
+        this.expiresAt = expiresAt;
+    }
 
     public boolean overlapsWith(LocalDate otherDate, LocalTime otherStart, LocalTime otherEnd) {
-        if (!this.date.equals(otherDate)) return false;
+        if (!this.date.equals(otherDate))
+            return false;
         return this.startTime.isBefore(otherEnd) && otherStart.isBefore(this.endTime);
     }
 
@@ -98,11 +162,10 @@ public class Reservation {
     }
 
     public static void validateAdvanceTime(LocalDate date, LocalTime startTime) {
-        Instant reservationDateTime = Instant.now()
-                .plus(Duration.between(LocalTime.now(), startTime));
-        Instant minimumAdvance = Instant.now().plus(Duration.ofMinutes(MIN_ADVANCE_MINUTES));
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime reservationDateTime = LocalDateTime.of(date, startTime);
 
-        if (date.isEqual(LocalDate.now()) && reservationDateTime.isBefore(minimumAdvance)) {
+        if (reservationDateTime.isBefore(now.plusHours(MIN_ADVANCE_HOURS))) {
             throw new com.reservas.domain.exception.MinimumAdvanceNotMetException();
         }
     }
