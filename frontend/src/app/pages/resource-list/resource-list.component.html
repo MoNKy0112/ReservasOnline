@@ -1,0 +1,29 @@
+<div class="container">
+  <h1>Recursos Disponibles</h1>
+
+  <div *ngIf="loading" class="loading">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div class="resource-grid" *ngIf="!loading">
+    <mat-card *ngFor="let r of resources" class="resource-card">
+      <mat-card-header>
+        <mat-card-title>{{ r.name }}</mat-card-title>
+        <mat-card-subtitle>{{ r.type }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p>{{ r.description }}</p>
+        <p class="price">\${{ r.pricePerSlot | number:'1.0-0' }} {{ r.currency }} / franja</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-raised-button color="primary" [routerLink]="['/resources', r.id, 'availability']">
+          Ver disponibilidad
+        </button>
+      </mat-card-actions>
+    </mat-card>
+
+    <div *ngIf="resources.length === 0" class="empty">
+      <p>No hay recursos disponibles.</p>
+    </div>
+  </div>
+</div>

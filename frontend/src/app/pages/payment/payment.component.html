@@ -1,0 +1,36 @@
+<div class="payment-container" *ngIf="reservation">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>Pago de Reserva</mat-card-title>
+      <mat-card-subtitle>Completa el pago para confirmar tu reserva</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div class="reservation-summary">
+        <p><strong>Reserva:</strong> {{ reservation.id }}</p>
+        <p><strong>Fecha:</strong> {{ reservation.date }} | {{ reservation.startTime }} - {{ reservation.endTime }}</p>
+        <p><strong>Total:</strong> \${{ reservation.totalPrice.amount | number:'1.0-0' }} {{ reservation.totalPrice.currency }}</p>
+      </div>
+
+      <div *ngIf="error" class="error-message">
+        <p class="error-text">{{ error }}</p>
+      </div>
+    </mat-card-content>
+
+    <mat-card-actions align="end">
+      <button mat-raised-button color="primary" (click)="pay()" [disabled]="loading">
+        <mat-icon>payment</mat-icon>
+        {{ loading ? 'Procesando...' : 'Pagar con ePayco' }}
+      </button>
+    </mat-card-actions>
+  </mat-card>
+</div>
+
+<div class="payment-container" *ngIf="!reservation && !loading">
+  <mat-card>
+    <mat-card-content>
+      <p>No hay reserva seleccionada.</p>
+      <button mat-raised-button color="primary" routerLink="/reservation">Ir a mis reservas</button>
+    </mat-card-content>
+  </mat-card>
+</div>
