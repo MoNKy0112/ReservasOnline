@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,14 +17,11 @@ public class ScheduleBlockService {
 
     private final ScheduleBlockRepository scheduleBlockRepository;
     private final ReservationRepository reservationRepository;
-    private final TimeSlotRepository timeSlotRepository;
 
     public ScheduleBlockService(ScheduleBlockRepository scheduleBlockRepository,
-                                ReservationRepository reservationRepository,
-                                TimeSlotRepository timeSlotRepository) {
+                                ReservationRepository reservationRepository) {
         this.scheduleBlockRepository = scheduleBlockRepository;
         this.reservationRepository = reservationRepository;
-        this.timeSlotRepository = timeSlotRepository;
     }
 
     @Transactional
@@ -62,33 +58,14 @@ public class ScheduleBlockService {
         }
 
         ScheduleBlock block = new ScheduleBlock(resourceId, date, startTime, endTime, reason);
-        ScheduleBlock saved = scheduleBlockRepository.save(block);
-
-        List<TimeSlot> slots = timeSlotRepository.findByResourceIdAndDate(resourceId, date);
-        for (TimeSlot slot : slots) {
-            if (slot.overlapsWith(startTime, endTime)) {
-                slot.setBlocked(true);
-                timeSlotRepository.save(slot);
-            }
-        }
-
-        return saved;
+        return scheduleBlockRepository.save(block);
     }
 
     @Transactional
     public void deleteBlock(UUID blockId) {
-        ScheduleBlock block = scheduleBlockRepository.findById(blockId)
+        scheduleBlockRepository.findById(blockId)
                 .orElseThrow(() -> new DomainException("BLOCK_NOT_FOUND", "Schedule block not found"));
-
         scheduleBlockRepository.deleteById(blockId);
-
-        List<TimeSlot> slots = timeSlotRepository.findByResourceIdAndDate(block.getResourceId(), block.getDate());
-        for (TimeSlot slot : slots) {
-            if (slot.overlapsWith(block.getStartTime(), block.getEndTime())) {
-                slot.setBlocked(false);
-                timeSlotRepository.save(slot);
-            }
-        }
     }
 
     @Transactional(readOnly = true)

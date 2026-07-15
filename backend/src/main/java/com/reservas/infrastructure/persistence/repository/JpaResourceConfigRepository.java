@@ -37,11 +37,8 @@ public class JpaResourceConfigRepository implements ResourceConfigRepository {
         ResourceConfig config = new ResourceConfig();
         config.setId(entity.getId());
         config.setResourceId(entity.getResource().getId());
-        config.setMinTime(entity.getMinTime());
-        config.setMaxTime(entity.getMaxTime());
         config.setSlotDurationMinutes(entity.getSlotDurationMinutes());
-        config.setAutoGenerateSlots(entity.isAutoGenerateSlots());
-        config.setGenerateDaysAhead(entity.getGenerateDaysAhead());
+        config.setRemainderPolicy(entity.getRemainderPolicy());
         return config;
     }
 
@@ -51,11 +48,8 @@ public class JpaResourceConfigRepository implements ResourceConfigRepository {
         ResourceEntity resource = resourceRepo.findById(config.getResourceId())
                 .orElseThrow(() -> new IllegalArgumentException("Resource not found: " + config.getResourceId()));
         entity.setResource(resource);
-        entity.setMinTime(config.getMinTime());
-        entity.setMaxTime(config.getMaxTime());
         entity.setSlotDurationMinutes(config.getSlotDurationMinutes());
-        entity.setAutoGenerateSlots(config.isAutoGenerateSlots());
-        entity.setGenerateDaysAhead(config.getGenerateDaysAhead());
+        entity.setRemainderPolicy(config.getRemainderPolicy());
         return entity;
     }
 }

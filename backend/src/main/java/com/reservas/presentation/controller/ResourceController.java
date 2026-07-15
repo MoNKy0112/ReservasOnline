@@ -44,12 +44,19 @@ public class ResourceController {
         ResourceResponse.ResourceConfigResponse configResp = null;
         if (r.getConfig() != null) {
             ResourceConfig c = r.getConfig();
-            configResp = new ResourceResponse.ResourceConfigResponse(c.getId(), c.getMinTime(),
-                    c.getMaxTime(), c.getSlotDurationMinutes(), c.isAutoGenerateSlots(),
-                    c.getGenerateDaysAhead());
+            configResp = new ResourceResponse.ResourceConfigResponse(c.getId(),
+                    c.getSlotDurationMinutes(), c.getRemainderPolicy());
+        }
+        List<ResourceResponse.ScheduleResponse> scheduleResp = null;
+        List<ResourceSchedule> schedule = resourceService.getScheduleByResourceId(r.getId());
+        if (schedule != null && !schedule.isEmpty()) {
+            scheduleResp = schedule.stream()
+                    .map(s -> new ResourceResponse.ScheduleResponse(
+                            s.getDayOfWeek(), s.getOpenTime(), s.getCloseTime(), s.isClosed()))
+                    .toList();
         }
         return new ResourceResponse(r.getId(), r.getName(), r.getDescription(), r.getType(),
                 r.getPricePerSlot().amount(), r.getPricePerSlot().currency(), r.isActive(),
-                configResp, r.getCreatedAt());
+                configResp, scheduleResp, r.getCreatedAt(), r.getCreatedBy());
     }
 }

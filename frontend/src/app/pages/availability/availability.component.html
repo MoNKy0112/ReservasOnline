@@ -16,13 +16,13 @@
 
   <div class="slots-grid" *ngIf="!loading && slots.length > 0">
     <mat-card
-      *ngFor="let slot of slots"
+      *ngFor="let slot of slots; let i = index"
       class="slot-card"
       [class.available]="slot.status === 'AVAILABLE'"
       [class.occupied]="slot.status === 'OCCUPIED'"
       [class.blocked]="slot.status === 'BLOCKED'"
-      (click)="selectSlot(slot)"
-      [class.selected]="selectedSlot === slot"
+      [class.selected]="isSlotSelected(i)"
+      (click)="selectSlot(slot, i)"
     >
       <mat-card-content>
         <div class="slot-time">{{ slot.startTime }} - {{ slot.endTime }}</div>
@@ -33,14 +33,18 @@
   </div>
 
   <div class="empty" *ngIf="!loading && slots.length === 0">
-    <p>No hay franjas para esta fecha.</p>
+    <p>No hay franjas disponibles para esta fecha.</p>
   </div>
 
   <div *ngIf="error" class="error-message">
     <p class="error-text">{{ error }}</p>
   </div>
 
-  <div class="actions" *ngIf="selectedSlot">
-    <button mat-raised-button color="primary" (click)="reserve()">Reservar {{ selectedSlot.startTime }} - {{ selectedSlot.endTime }}</button>
+  <div class="actions" *ngIf="isSelected">
+    <button mat-raised-button color="primary" (click)="reserve()">
+      Reservar {{ selectedStart?.startTime }} - {{ selectedEnd?.endTime }}
+      <span *ngIf="selectedSlotCount > 1">({{ selectedSlotCount }} franjas)</span>
+    </button>
+    <button mat-button (click)="firstSelectedIdx = null; lastSelectedIdx = null">Cancelar selección</button>
   </div>
 </div>

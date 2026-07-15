@@ -38,8 +38,13 @@
 
   <div class="quick-login">
     <p class="hint">Acceso rápido de prueba:</p>
-    <button mat-stroked-button (click)="quickLogin('admin@reservas.com', 'Admin123!')">
-      Admin
-    </button>
+    <div class="quick-login-buttons">
+      <button mat-stroked-button (click)="quickLogin('admin@reservas.com', 'Admin123!')">
+        Admin
+      </button>
+      <button mat-stroked-button (click)="quickLogin('user@reservas.com', 'User123!')">
+        Usuario
+      </button>
+    </div>
   </div>
 </div>

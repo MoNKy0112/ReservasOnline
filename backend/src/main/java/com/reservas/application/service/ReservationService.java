@@ -6,7 +6,8 @@ import com.reservas.domain.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -18,21 +19,23 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final ResourceRepository resourceRepository;
     private final ScheduleBlockRepository scheduleBlockRepository;
-    private final TimeSlotRepository timeSlotRepository;
+    private final ResourceConfigRepository configRepository;
+    private final ResourceScheduleRepository scheduleRepository;
 
     public ReservationService(ReservationRepository reservationRepository,
-                              ResourceRepository resourceRepository,
-                              ScheduleBlockRepository scheduleBlockRepository,
-                              TimeSlotRepository timeSlotRepository) {
+            ResourceRepository resourceRepository, ScheduleBlockRepository scheduleBlockRepository,
+            ResourceConfigRepository configRepository,
+            ResourceScheduleRepository scheduleRepository) {
         this.reservationRepository = reservationRepository;
         this.resourceRepository = resourceRepository;
         this.scheduleBlockRepository = scheduleBlockRepository;
-        this.timeSlotRepository = timeSlotRepository;
+        this.configRepository = configRepository;
+        this.scheduleRepository = scheduleRepository;
     }
 
     @Transactional
     public Reservation createReservation(UUID userId, UUID resourceId, LocalDate date,
-                                         LocalTime startTime, LocalTime endTime) {
+            LocalTime startTime, LocalTime endTime) {
         Resource resource = resourceRepository.findById(resourceId)
                 .orElseThrow(() -> new DomainException("RESOURCE_NOT_FOUND", "Resource not found"));
 
@@ -41,20 +44,21 @@ public class ReservationService {
         }
 
         Reservation.validateAdvanceTime(date, startTime);
-        Reservation.validateMaxDuration(startTime, endTime);
+        // Reservation.validateMaxDuration(startTime, endTime);
         validateAvailability(resourceId, date, startTime, endTime);
 
-        int hours = (int) java.time.Duration.between(startTime, endTime).toHours();
+        int hours = (int) Duration.between(startTime, endTime).toHours();
         Money totalPrice = resource.getPricePerSlot().multiply(Math.max(1, hours));
 
-        Reservation reservation = Reservation.create(userId, resourceId, date, startTime, endTime, totalPrice);
+        Reservation reservation =
+                Reservation.create(userId, resourceId, date, startTime, endTime, totalPrice);
         return reservationRepository.save(reservation);
     }
 
     @Transactional(readOnly = true)
     public Reservation getReservation(UUID id) {
-        return reservationRepository.findById(id)
-                .orElseThrow(() -> new DomainException("RESERVATION_NOT_FOUND", "Reservation not found"));
+        return reservationRepository.findById(id).orElseThrow(
+                () -> new DomainException("RESERVATION_NOT_FOUND", "Reservation not found"));
     }
 
     @Transactional(readOnly = true)
@@ -69,15 +73,15 @@ public class ReservationService {
 
     @Transactional
     public Reservation cancelReservation(UUID reservationId, UUID userId) {
-        Reservation reservation = reservationRepository.findById(reservationId)
-                .orElseThrow(() -> new DomainException("RESERVATION_NOT_FOUND", "Reservation not found"));
+        Reservation reservation = reservationRepository.findById(reservationId).orElseThrow(
+                () -> new DomainException("RESERVATION_NOT_FOUND", "Reservation not found"));
 
         if (!reservation.getUserId().equals(userId)) {
             throw new DomainException("UNAUTHORIZED", "You can only cancel your own reservations");
         }
 
-        if (reservation.getStatus() != ReservationStatus.CONFIRMED &&
-            reservation.getStatus() != ReservationStatus.PENDING_PAYMENT) {
+        if (reservation.getStatus() != ReservationStatus.CONFIRMED
+                && reservation.getStatus() != ReservationStatus.PENDING_PAYMENT) {
             throw new ReservationNotCancelableException();
         }
 
@@ -87,37 +91,41 @@ public class ReservationService {
 
     @Transactional
     public void expirePendingReservations() {
-        List<Reservation> pending = reservationRepository.findAllByStatus(ReservationStatus.PENDING_PAYMENT);
-        pending.stream()
-                .filter(Reservation::isExpired)
-                .forEach(r -> {
-                    r.expire();
-                    reservationRepository.save(r);
-                });
+        List<Reservation> pending =
+                reservationRepository.findAllByStatus(ReservationStatus.PENDING_PAYMENT);
+        pending.stream().filter(Reservation::isExpired).forEach(r -> {
+            r.expire();
+            reservationRepository.save(r);
+        });
     }
 
-    private void validateAvailability(UUID resourceId, LocalDate date, LocalTime start, LocalTime end) {
-        List<TimeSlot> allSlots = timeSlotRepository.findByResourceIdAndDate(resourceId, date);
+    private void validateAvailability(UUID resourceId, LocalDate date, LocalTime start,
+            LocalTime end) {
+        ResourceConfig config = configRepository.findByResourceId(resourceId).orElseThrow(
+                () -> new ResourceNotAvailableException("Resource has no schedule configured"));
 
-        TimeSlot startSlot = allSlots.stream()
-                .filter(s -> s.getStartTime().equals(start))
-                .findFirst()
+        DayOfWeek dow = date.getDayOfWeek();
+        ResourceSchedule schedule = scheduleRepository.findByResourceIdAndDayOfWeek(resourceId, dow)
                 .orElseThrow(() -> new ResourceNotAvailableException(
-                        "The start time does not match any available slot"));
+                        "Resource is not available on this day"));
 
-        TimeSlot endSlot = allSlots.stream()
-                .filter(s -> s.getEndTime().equals(end))
-                .findFirst()
-                .orElseThrow(() -> new ResourceNotAvailableException(
-                        "The end time does not match any available slot"));
-
-        if (startSlot.getStartTime().isAfter(endSlot.getStartTime())) {
-            throw new ResourceNotAvailableException("The start time must be before the end time");
+        if (schedule.isClosed()) {
+            throw new ResourceNotAvailableException("Resource is closed on this day");
         }
 
-        List<TimeSlot> requestedSlots = allSlots.stream()
-                .filter(s -> !s.getEndTime().isBefore(start) && !s.getStartTime().isAfter(end.minusMinutes(1)))
-                .toList();
+        if (start.isBefore(schedule.getOpenTime()) || end.isAfter(schedule.getCloseTime())) {
+            throw new ResourceNotAvailableException("Requested time is outside operating hours");
+        }
+
+        long minutesSinceOpen = Duration.between(schedule.getOpenTime(), start).toMinutes();
+        if (minutesSinceOpen % config.getSlotDurationMinutes() != 0) {
+            throw new ResourceNotAvailableException("Start time does not align to slot boundaries");
+        }
+
+        long durationMinutes = Duration.between(start, end).toMinutes();
+        if (durationMinutes % config.getSlotDurationMinutes() != 0) {
+            throw new ResourceNotAvailableException("Duration must be a multiple of slot duration");
+        }
 
         List<Reservation> existing = reservationRepository.findByResourceIdAndDate(resourceId, date)
                 .stream()
@@ -125,22 +133,29 @@ public class ReservationService {
                         || (r.getStatus() == ReservationStatus.PENDING_PAYMENT && !r.isExpired()))
                 .toList();
 
-        List<ScheduleBlock> blocks = scheduleBlockRepository.findByResourceIdAndDate(resourceId, date);
+        List<ScheduleBlock> blocks =
+                scheduleBlockRepository.findByResourceIdAndDate(resourceId, date);
 
-        for (TimeSlot slot : requestedSlots) {
-            boolean hasConflict = existing.stream()
-                    .anyMatch(r -> r.overlapsWith(date, slot.getStartTime(), slot.getEndTime()));
-            if (hasConflict) {
-                throw new ResourceNotAvailableException(
-                        "Resource not available from " + slot.getStartTime() + " to " + slot.getEndTime());
+        LocalTime slotStart = start;
+        while (slotStart.isBefore(end)) {
+            LocalTime slotEnd = slotStart.plusMinutes(config.getSlotDurationMinutes());
+            LocalTime effectiveEnd = slotEnd.isAfter(end) ? end : slotEnd;
+
+            for (Reservation r : existing) {
+                if (r.overlapsWith(date, slotStart, effectiveEnd)) {
+                    throw new ResourceNotAvailableException(
+                            "Resource not available from " + slotStart + " to " + effectiveEnd);
+                }
             }
 
-            boolean hasBlock = blocks.stream()
-                    .anyMatch(b -> b.overlapsWith(date, slot.getStartTime(), slot.getEndTime()));
-            if (hasBlock) {
-                throw new ResourceNotAvailableException(
-                        "Resource is blocked from " + slot.getStartTime() + " to " + slot.getEndTime());
+            for (ScheduleBlock b : blocks) {
+                if (b.overlapsWith(date, slotStart, effectiveEnd)) {
+                    throw new ResourceNotAvailableException(
+                            "Resource is blocked from " + slotStart + " to " + effectiveEnd);
+                }
             }
+
+            slotStart = effectiveEnd;
         }
     }
 }

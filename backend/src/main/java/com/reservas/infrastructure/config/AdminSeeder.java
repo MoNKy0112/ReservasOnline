@@ -27,22 +27,32 @@ public class AdminSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (userRepository.existsByEmail("admin@reservas.com")) {
-            log.info("Admin user already exists, skipping seed");
-            return;
+        if (!userRepository.existsByEmail("admin@reservas.com")) {
+            User admin = new User(
+                    UUID.randomUUID(),
+                    "admin@reservas.com",
+                    passwordEncoder.encode("Admin123!"),
+                    "Administrador",
+                    UserRole.ADMIN
+            );
+            admin.setCreatedAt(Instant.now());
+            admin.setUpdatedAt(Instant.now());
+            userRepository.save(admin);
+            log.info("Admin user created: admin@reservas.com / Admin123!");
         }
 
-        User admin = new User(
-                UUID.randomUUID(),
-                "admin@reservas.com",
-                passwordEncoder.encode("Admin123!"),
-                "Administrador",
-                UserRole.ADMIN
-        );
-        admin.setCreatedAt(Instant.now());
-        admin.setUpdatedAt(Instant.now());
-
-        userRepository.save(admin);
-        log.info("Admin user created: admin@reservas.com / Admin123!");
+        if (!userRepository.existsByEmail("user@reservas.com")) {
+            User customer = new User(
+                    UUID.randomUUID(),
+                    "user@reservas.com",
+                    passwordEncoder.encode("User123!"),
+                    "Usuario de prueba",
+                    UserRole.CUSTOMER
+            );
+            customer.setCreatedAt(Instant.now());
+            customer.setUpdatedAt(Instant.now());
+            userRepository.save(customer);
+            log.info("Test user created: user@reservas.com / User123!");
+        }
     }
 }

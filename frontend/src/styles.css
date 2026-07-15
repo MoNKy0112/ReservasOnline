@@ -165,6 +165,13 @@ body {
   margin-top: 16px;
 }
 
+.quick-login-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
 /* Payment */
 .payment-container {
   max-width: 500px;

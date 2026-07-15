@@ -8,5 +8,7 @@ import java.util.UUID;
 public interface ResourceRepository {
     Optional<Resource> findById(UUID id);
     List<Resource> findAllActive();
+    List<Resource> findAll();
+    List<Resource> findByCreatedBy(UUID userId);
     Resource save(Resource resource);
 }

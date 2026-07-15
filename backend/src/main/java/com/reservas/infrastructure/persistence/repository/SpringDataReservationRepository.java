@@ -12,4 +12,5 @@ public interface SpringDataReservationRepository extends JpaRepository<Reservati
     List<ReservationEntity> findByResourceIdAndDate(UUID resourceId, LocalDate date);
     List<ReservationEntity> findByResourceIdAndStatus(UUID resourceId, ReservationStatus status);
     List<ReservationEntity> findAllByStatus(ReservationStatus status);
+    List<ReservationEntity> findByResourceIdAndDateAfter(UUID resourceId, LocalDate date);
 }

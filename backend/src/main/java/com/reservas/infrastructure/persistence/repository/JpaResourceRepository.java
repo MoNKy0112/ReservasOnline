@@ -37,6 +37,20 @@ public class JpaResourceRepository implements ResourceRepository {
     }
 
     @Override
+    public List<Resource> findAll() {
+        return springData.findAll().stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Resource> findByCreatedBy(UUID userId) {
+        return springData.findByCreatedBy(userId).stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
     public Resource save(Resource resource) {
         ResourceEntity entity = fromDomain(resource);
         ResourceEntity saved = springData.save(entity);
@@ -51,6 +65,7 @@ public class JpaResourceRepository implements ResourceRepository {
         resource.setType(entity.getType());
         resource.setPricePerSlot(new Money(entity.getPriceAmount(), entity.getPriceCurrency()));
         resource.setActive(entity.isActive());
+        resource.setCreatedBy(entity.getCreatedBy());
         resource.setCreatedAt(entity.getCreatedAt());
         resource.setUpdatedAt(entity.getUpdatedAt());
 
@@ -59,11 +74,8 @@ public class JpaResourceRepository implements ResourceRepository {
             ResourceConfig config = new ResourceConfig();
             config.setId(ce.getId());
             config.setResourceId(entity.getId());
-            config.setMinTime(ce.getMinTime());
-            config.setMaxTime(ce.getMaxTime());
             config.setSlotDurationMinutes(ce.getSlotDurationMinutes());
-            config.setAutoGenerateSlots(ce.isAutoGenerateSlots());
-            config.setGenerateDaysAhead(ce.getGenerateDaysAhead());
+            config.setRemainderPolicy(ce.getRemainderPolicy());
             resource.setConfig(config);
         }
         return resource;
@@ -77,6 +89,7 @@ public class JpaResourceRepository implements ResourceRepository {
         entity.setType(resource.getType());
         entity.setPricePerSlot(resource.getPricePerSlot());
         entity.setActive(resource.isActive());
+        entity.setCreatedBy(resource.getCreatedBy());
         entity.setCreatedAt(resource.getCreatedAt());
         entity.setUpdatedAt(resource.getUpdatedAt());
 
@@ -86,11 +99,8 @@ public class JpaResourceRepository implements ResourceRepository {
             ce.setId(config.getId());
             ce.setResource(entity);
             entity.setConfig(ce);
-            ce.setMinTime(config.getMinTime());
-            ce.setMaxTime(config.getMaxTime());
             ce.setSlotDurationMinutes(config.getSlotDurationMinutes());
-            ce.setAutoGenerateSlots(config.isAutoGenerateSlots());
-            ce.setGenerateDaysAhead(config.getGenerateDaysAhead());
+            ce.setRemainderPolicy(config.getRemainderPolicy());
         }
         return entity;
     }

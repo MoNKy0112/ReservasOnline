@@ -47,6 +47,11 @@ public class JpaReservationRepository implements ReservationRepository {
     }
 
     @Override
+    public List<Reservation> findByResourceIdAndDateAfter(UUID resourceId, LocalDate date) {
+        return springData.findByResourceIdAndDateAfter(resourceId, date).stream().map(this::toDomain).toList();
+    }
+
+    @Override
     public List<Reservation> findAll() {
         return springData.findAll().stream().map(this::toDomain).toList();
     }

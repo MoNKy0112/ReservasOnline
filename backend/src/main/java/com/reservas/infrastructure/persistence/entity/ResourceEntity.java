@@ -34,6 +34,9 @@ public class ResourceEntity {
     private boolean isActive;
 
     @Column(nullable = false)
+    private UUID createdBy;
+
+    @Column(nullable = false)
     private Instant createdAt;
 
     @Column(nullable = false)
@@ -56,6 +59,8 @@ public class ResourceEntity {
     public void setPriceCurrency(String priceCurrency) { this.priceCurrency = priceCurrency; }
     public boolean isActive() { return isActive; }
     public void setActive(boolean active) { isActive = active; }
+    public UUID getCreatedBy() { return createdBy; }
+    public void setCreatedBy(UUID createdBy) { this.createdBy = createdBy; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

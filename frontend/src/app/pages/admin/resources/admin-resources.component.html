@@ -1,0 +1,84 @@
+<div class="admin-container">
+  <h1 class="page-title">Nuevo Recurso</h1>
+
+  <mat-card class="form-card">
+    <mat-card-content>
+      <form #resourceForm="ngForm">
+        <div class="section-title">Información básica</div>
+
+        <mat-form-field appearance="fill" class="full-width">
+          <mat-label>Nombre del recurso *</mat-label>
+          <input matInput [(ngModel)]="name" name="name" required placeholder="Ej: Cancha de fútbol #1">
+        </mat-form-field>
+
+        <mat-form-field appearance="fill" class="full-width">
+          <mat-label>Descripción</mat-label>
+          <textarea matInput [(ngModel)]="description" name="description" rows="3" placeholder="Descripción opcional del recurso"></textarea>
+        </mat-form-field>
+
+        <div class="form-row">
+          <mat-form-field appearance="fill">
+            <mat-label>Tipo *</mat-label>
+            <mat-select [(ngModel)]="type" name="type" required>
+              <mat-option *ngFor="let t of resourceTypes" [value]="t.value">{{ t.label }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="section-title">Precio</div>
+
+        <div class="form-row">
+          <mat-form-field appearance="fill">
+            <mat-label>Precio por franja *</mat-label>
+            <input matInput type="number" [(ngModel)]="priceAmount" name="priceAmount" required min="0" placeholder="0">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill">
+            <mat-label>Moneda</mat-label>
+            <input matInput [(ngModel)]="currency" name="currency" placeholder="COP">
+          </mat-form-field>
+        </div>
+
+        <div class="section-title">
+          <mat-slide-toggle [(ngModel)]="enableSchedule" name="enableSchedule">
+            Configurar horario semanal
+          </mat-slide-toggle>
+        </div>
+
+        <div *ngIf="enableSchedule">
+          <mat-form-field appearance="fill" class="full-width" style="margin-top: 8px;">
+            <mat-label>Duración de cada franja (minutos)</mat-label>
+            <input matInput type="number" [(ngModel)]="slotDuration" name="slotDuration" min="15" step="15" required>
+          </mat-form-field>
+
+          <div class="schedule-grid">
+            <div class="day-row" *ngFor="let day of days">
+              <div class="day-label">{{ day.label }}</div>
+              <mat-slide-toggle [(ngModel)]="day.closed" [name]="'closed_' + day.dayOfWeek">
+                {{ day.closed ? 'Cerrado' : 'Abierto' }}
+              </mat-slide-toggle>
+              <div class="time-fields" *ngIf="!day.closed">
+                <mat-form-field appearance="fill">
+                  <mat-label>Apertura</mat-label>
+                  <input matInput type="time" [(ngModel)]="day.openTime" [name]="'open_' + day.dayOfWeek">
+                </mat-form-field>
+                <mat-form-field appearance="fill">
+                  <mat-label>Cierre</mat-label>
+                  <input matInput type="time" [(ngModel)]="day.closeTime" [name]="'close_' + day.dayOfWeek">
+                </mat-form-field>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <a mat-button routerLink="/my-resources">Cancelar</a>
+          <button mat-raised-button color="primary" (click)="submit()" [disabled]="loading">
+            <mat-icon *ngIf="loading">sync</mat-icon>
+            {{ loading ? 'Creando...' : 'Crear recurso' }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

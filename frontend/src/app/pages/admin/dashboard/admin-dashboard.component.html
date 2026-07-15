@@ -1,0 +1,94 @@
+<div class="dashboard-container">
+  <h1 class="page-title">Panel de Administración</h1>
+
+  <mat-tab-group [(selectedIndex)]="selectedTabIndex">
+    <mat-tab label="Mis Recursos">
+      <div class="header-row">
+        <span></span>
+        <button mat-raised-button color="primary" routerLink="/my-resources/create">
+          <mat-icon>add</mat-icon> Crear recurso
+        </button>
+      </div>
+
+      <div *ngIf="loading" class="loading"><mat-spinner diameter="40"></mat-spinner></div>
+
+      <div *ngIf="!loading && resources.length > 0" class="section-card">
+        <table mat-table [dataSource]="resources" class="resource-table">
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef> Nombre </th>
+            <td mat-cell *matCellDef="let r">
+              {{ r.name }}
+              <span *ngIf="!r.isActive" class="status-suspended"> (suspendido)</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="type">
+            <th mat-header-cell *matHeaderCellDef> Tipo </th>
+            <td mat-cell *matCellDef="let r"> {{ r.type }} </td>
+          </ng-container>
+
+          <ng-container matColumnDef="price">
+            <th mat-header-cell *matHeaderCellDef> Precio </th>
+            <td mat-cell *matCellDef="let r"> \${{ r.priceAmount | number:'1.0-0' }} {{ r.priceCurrency }} </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef> Estado </th>
+            <td mat-cell *matCellDef="let r">
+              <span [class.status-active]="r.isActive" [class.status-suspended]="!r.isActive">
+                {{ r.isActive ? 'Activo' : 'Suspendido' }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef> Acciones </th>
+            <td mat-cell *matCellDef="let r" class="actions-cell">
+              <button mat-icon-button color="primary" [routerLink]="['/my-resources', r.id, 'edit']" matTooltip="Editar">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="primary" (click)="toggleSuspend(r)" [matTooltip]="r.isActive ? 'Suspender' : 'Activar'">
+                <mat-icon>{{ r.isActive ? 'pause_circle' : 'play_circle' }}</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" (click)="deleteResource(r)" matTooltip="Eliminar (suspenderá el recurso)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+        </table>
+      </div>
+
+      <div *ngIf="!loading && resources.length === 0" class="empty-state">
+        <p>Aún no has creado ningún recurso.</p>
+        <button mat-raised-button color="primary" routerLink="/my-resources/create">
+          <mat-icon>add</mat-icon> Crear primer recurso
+        </button>
+      </div>
+    </mat-tab>
+
+    <mat-tab label="Explorar Recursos">
+      <mat-card class="section-card">
+        <mat-card-content>
+          <p>Explora todos los recursos disponibles para reservar.</p>
+          <button mat-raised-button color="primary" routerLink="/resources">
+            <mat-icon>search</mat-icon> Ver recursos disponibles
+          </button>
+        </mat-card-content>
+      </mat-card>
+    </mat-tab>
+
+    <mat-tab label="Mis Reservas">
+      <mat-card class="section-card">
+        <mat-card-content>
+          <p>Consulta y gestiona tus reservas.</p>
+          <button mat-raised-button color="primary" routerLink="/reservation">
+            <mat-icon>list</mat-icon> Ver mis reservas
+          </button>
+        </mat-card-content>
+      </mat-card>
+    </mat-tab>
+  </mat-tab-group>
+</div>

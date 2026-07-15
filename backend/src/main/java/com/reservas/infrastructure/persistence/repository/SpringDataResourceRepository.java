@@ -7,4 +7,5 @@ import java.util.UUID;
 
 public interface SpringDataResourceRepository extends JpaRepository<ResourceEntity, UUID> {
     List<ResourceEntity> findByIsActiveTrue();
+    List<ResourceEntity> findByCreatedBy(UUID createdBy);
 }

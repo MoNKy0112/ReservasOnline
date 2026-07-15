@@ -13,7 +13,7 @@
       </mat-card-header>
       <mat-card-content>
         <p>{{ r.description }}</p>
-        <p class="price">\${{ r.pricePerSlot | number:'1.0-0' }} {{ r.currency }} / franja</p>
+        <p class="price">{{ r.priceAmount | currency:r.priceCurrency:'symbol-narrow':'1.0-0' }} por franja</p>
       </mat-card-content>
       <mat-card-actions>
         <button mat-raised-button color="primary" [routerLink]="['/resources', r.id, 'availability']">

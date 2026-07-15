@@ -27,8 +27,27 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/payment/payment.component').then(m => m.PaymentComponent),
   },
   {
+    path: 'my-resources',
+    loadComponent: () => import('./pages/admin/dashboard/admin-dashboard.component').then(m => m.AdminDashboardComponent),
+  },
+  {
+    path: 'my-resources/create',
+    loadComponent: () => import('./pages/admin/resources/admin-resources.component').then(m => m.AdminResourcesComponent),
+  },
+  {
+    path: 'my-resources/:id/edit',
+    loadComponent: () => import('./pages/my-resources/edit-resource/edit-resource.component').then(m => m.EditResourceComponent),
+  },
+  {
+    path: 'admin',
+    loadComponent: () => import('./pages/admin/admin-all-resources/admin-all-resources.component').then(m => m.AdminAllResourcesComponent),
+  },
+  {
+    path: 'admin/resources/:id',
+    loadComponent: () => import('./pages/admin/resource-detail/resource-detail.component').then(m => m.ResourceDetailComponent),
+  },
+  {
     path: 'login',
     loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent),
   },
 ];
-

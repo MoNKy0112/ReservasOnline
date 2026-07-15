@@ -9,7 +9,9 @@ import java.util.UUID;
 
 public class Reservation {
 
-    private static final int MAX_RESERVATION_HOURS = 2;
+    // analizar si tiene sentido esta restricción de duración máxima, ya que podría limitar la
+    // flexibilidad de las reservas
+    // private static final int MAX_RESERVATION_HOURS = 2;
     private static final int MIN_ADVANCE_HOURS = 1;
 
     private UUID id;
@@ -170,10 +172,11 @@ public class Reservation {
         }
     }
 
-    public static void validateMaxDuration(LocalTime startTime, LocalTime endTime) {
-        Duration duration = Duration.between(startTime, endTime);
-        if (duration.toHours() > MAX_RESERVATION_HOURS) {
-            throw new com.reservas.domain.exception.MaxDurationExceededException();
-        }
-    }
+    // quitar esta restricción de duración máxima para permitir reservas de más de 2 horas
+    // public static void validateMaxDuration(LocalTime startTime, LocalTime endTime) {
+    // Duration duration = Duration.between(startTime, endTime);
+    // if (duration.toHours() > MAX_RESERVATION_HOURS) {
+    // throw new com.reservas.domain.exception.MaxDurationExceededException();
+    // }
+    // }
 }

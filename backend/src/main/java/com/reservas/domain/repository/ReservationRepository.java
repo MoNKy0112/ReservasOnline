@@ -12,6 +12,7 @@ public interface ReservationRepository {
     List<Reservation> findByUserId(UUID userId);
     List<Reservation> findByResourceIdAndDate(UUID resourceId, LocalDate date);
     List<Reservation> findByResourceIdAndStatus(UUID resourceId, ReservationStatus status);
+    List<Reservation> findByResourceIdAndDateAfter(UUID resourceId, LocalDate date);
     List<Reservation> findAllByStatus(ReservationStatus status);
     List<Reservation> findAll();
     Reservation save(Reservation reservation);

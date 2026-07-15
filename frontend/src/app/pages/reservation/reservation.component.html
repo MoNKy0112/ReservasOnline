@@ -22,7 +22,7 @@
         <button *ngIf="r.status === 'PENDING_PAYMENT'" mat-raised-button color="primary" [routerLink]="['/payment', r.id]">
           Pagar ahora
         </button>
-        <button *ngIf="r.status === 'CONFIRMED'" mat-button color="warn" (click)="cancel(r.id)">
+        <button *ngIf="r.status === 'PENDING_PAYMENT' || r.status === 'CONFIRMED'" mat-button color="warn" (click)="cancel(r.id)">
           Cancelar
         </button>
       </mat-card-actions>

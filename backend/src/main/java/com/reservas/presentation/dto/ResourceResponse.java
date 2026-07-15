@@ -1,10 +1,13 @@
 package com.reservas.presentation.dto;
 
+import com.reservas.domain.model.RemainderPolicy;
 import com.reservas.domain.model.ResourceType;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 public record ResourceResponse(
@@ -16,14 +19,19 @@ public record ResourceResponse(
         String priceCurrency,
         boolean isActive,
         ResourceConfigResponse config,
-        Instant createdAt
+        List<ScheduleResponse> schedule,
+        Instant createdAt,
+        UUID createdBy
 ) {
     public record ResourceConfigResponse(
             UUID id,
-            LocalTime minTime,
-            LocalTime maxTime,
             int slotDurationMinutes,
-            boolean autoGenerateSlots,
-            int generateDaysAhead
+            RemainderPolicy remainderPolicy
+    ) {}
+    public record ScheduleResponse(
+            DayOfWeek dayOfWeek,
+            LocalTime openTime,
+            LocalTime closeTime,
+            boolean closed
     ) {}
 }

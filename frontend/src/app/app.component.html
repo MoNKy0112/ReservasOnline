@@ -2,7 +2,9 @@
   <span class="brand">Reservas Online</span>
   <span class="spacer"></span>
   <a mat-button routerLink="/resources">Recursos</a>
-  <a mat-button routerLink="/reservation">Mis Reservas</a>
+  <a mat-button routerLink="/my-resources" *ngIf="auth.isLoggedIn()">Mis Recursos</a>
+  <a mat-button routerLink="/reservation" *ngIf="auth.isLoggedIn()">Mis Reservas</a>
+  <a mat-button routerLink="/admin" *ngIf="auth.isAdmin()">Admin</a>
   <a mat-button routerLink="/login" *ngIf="!auth.isLoggedIn()">Login</a>
   <a mat-button (click)="auth.logout()" *ngIf="auth.isLoggedIn()">Salir</a>
 </mat-toolbar>
