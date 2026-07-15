@@ -1,22 +1,46 @@
-version: '3.8'
-
 services:
-  postgres:
-    image: postgres:15-alpine
-    container_name: reservas-postgres
+  db:
+    image: postgres:16-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     environment:
       POSTGRES_DB: reservas_db
       POSTGRES_USER: reservas_user
-      POSTGRES_PASSWORD: reservas_pass
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-reservas_pass}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U reservas_user -d reservas_db"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/reservas_db
+      DATABASE_USER: reservas_user
+      DATABASE_PASSWORD: ${DB_PASSWORD:-reservas_pass}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
+      EPAYCO_PUBLIC_KEY: ${EPAYCO_PUBLIC_KEY}
+      EPAYCO_PRIVATE_KEY: ${EPAYCO_PRIVATE_KEY}
+      EPAYCO_CUSTOMER_ID: ${EPAYCO_CUSTOMER_ID}
+      EPAYCO_P_KEY: ${EPAYCO_P_KEY}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost}
+      SPRING_PROFILES_ACTIVE: docker
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
 
 volumes:
-  postgres-data:
+  postgres_data:

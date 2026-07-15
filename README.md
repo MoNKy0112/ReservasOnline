@@ -1,158 +1,157 @@
-# Plataforma de Reservas con Pagos Integrados
+# ReservasOnline 🏟️
 
-> Sistema backend para gestión de reservas de recursos (canchas, salas, servicios) con integración de pagos en línea.
-
-## Descripción
-
-Plataforma que permite a los usuarios consultar disponibilidad de recursos, crear reservas y realizar pagos a través de pasarelas externas (ePayco/PayU). Incluye un panel de administración para gestionar recursos, horarios y reservas.
-
-## Tecnologías
-
-| Componente | Tecnología |
-|---|---|
-| **Lenguaje** | Java 21 |
-| **Framework** | Spring Boot 3.3+ |
-| **Base de datos** | PostgreSQL 15+ |
-| **Autenticación** | JWT + Spring Security |
-| **Pagos** | ePayco (abstraído para soporte múltiple) |
-| **Testing** | JUnit 5, Mockito, Testcontainers |
-| **Build** | Maven |
-| **Contenedores** | Docker + Docker Compose |
-
-## Estructura del Proyecto
-
-```
-com.reservas
-├── presentation/          → Controllers, DTOs, ExceptionHandlers
-├── application/           → Services (casos de uso)
-├── domain/                → Entidades, reglas de negocio, interfaces de repositorio
-│   ├── model/
-│   ├── exception/
-│   └── repository/
-└── infrastructure/        → Implementaciones concretas
-    ├── persistence/       → JPA entities, repositorios Spring Data
-    ├── payment/           → Pasarela de pagos (ePayco/PayU)
-    ├── security/          → JWT, Spring Security
-    └── config/            → Configuraciones de Spring
-```
-
-## Arquitectura
-
-El proyecto sigue **Clean Architecture** con capas concéntricas:
-
-- **Presentation**: REST API, validación, DTOs
-- **Application**: Casos de uso, orquestación
-- **Domain**: Entidades, reglas de negocio, interfaces de repositorio
-- **Infrastructure**: JPA, pagos, seguridad, configuración
-
-La dependencia siempre fluye hacia adentro. El dominio no depende de nada externo.
-
-> Ver [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para detalles completos.
+Multi-tenant reservation platform where any authenticated user can create resources (courts, rooms, services) and book them. Built with **Java 21 + Spring Boot 3** (Clean Architecture) and **Angular 19 + Material**.
 
 ## Quick Start
 
-### Prerrequisitos
+```bash
+# 1. Clone and enter
+git clone <repo-url> && cd reservas-online
 
-- Java 21+
+# 2. Configure environment
+cp .env.example .env
+# Edit .env — at minimum set JWT_SECRET to a long random string
+
+# 3. Start everything
+docker compose up -d
+
+# 4. Open browser
+open http://localhost
+```
+
+The first startup seeds an admin and test user:
+
+| Email | Password | Role |
+|---|---|---|
+| `admin@reservas.com` | `Admin123!` | ADMIN |
+| `user@reservas.com` | `User123!` | CUSTOMER |
+
+> **Note**: Payment requires ePayco credentials in `.env`. Without them, reservations are created in `PENDING_PAYMENT` status and expire after 15 minutes (the scheduler handles expiry automatically). The app works for browsing and testing the full flow; payment will log a warning in the backend logs.
+
+## Architecture
+
+```
+┌──────────┐     ┌──────────┐     ┌──────────┐
+│  Nginx   │────▶│  Spring  │────▶│PostgreSQL│
+│ (80)     │     │ (8080)   │     │ (5432)   │
+└──────────┘     └──────────┘     └──────────┘
+     │
+     ▼
+  Angular SPA
+  (static files)
+```
+
+- **Nginx** serves the Angular SPA and proxies `/api/` requests to the Spring backend
+- **Spring Boot** exposes a REST API at `/api/v1/` using Clean Architecture (Domain → Application → Presentation → Infrastructure)
+- **PostgreSQL** stores all data; schema auto-managed by Hibernate (`ddl-auto=update`)
+
+### Key design decisions
+
+| Decision | Why |
+|---|---|
+| Clean Architecture | Domain layer has zero dependencies; easy to swap infrastructure |
+| On-the-fly availability | No pre-generated time slots. Every request calculates from schedule + reservations + blocks — avoids storing thousands of empty rows |
+| Resource ownership | Every resource tracks its creator (`createdBy` UUID). Users manage their own via `/api/v1/my/resources` |
+| Multi-slot booking | Users select a start and end slot; backend accepts full time ranges, not single slots |
+| ePayco Smart Checkout | Client-side checkout with server-side signature verification. 15-minute payment window with automatic expiry |
+
+## Development
+
+### Prerequisites
+
+- Java 21
+- Node.js 20
+- PostgreSQL 16
 - Maven 3.9+
-- Docker + Docker Compose
-- PostgreSQL (o usar Docker Compose incluido)
 
-### Ejecutar
+### Backend
 
 ```bash
-# 1. Clonar repositorio
-git clone <repo-url>
-cd ReservasOnline
-
-# 2. Levantar PostgreSQL
-docker-compose up -d
-
-# 3. Compilar
-./mvnw clean install
-
-# 4. Ejecutar
-./mvnw spring-boot:run
-
-# 5. API disponible en http://localhost:8080
+cd backend
+mvn spring-boot:run
+# API at http://localhost:8080
 ```
 
-### Swagger UI
+### Frontend
+
+```bash
+cd frontend
+npm install
+ng serve
+# UI at http://localhost:4200
+```
+
+### Environment variables
+
+See [.env.example](.env.example) for all options. The backend reads from environment variables with sensible defaults for local development.
+
+## Project Structure
 
 ```
-http://localhost:8080/swagger-ui.html
+├── backend/
+│   └── src/main/java/com/reservas/
+│       ├── domain/          # Entities, value objects, repository interfaces
+│       │   ├── model/       # Resource, Reservation, ScheduleBlock, etc.
+│       │   ├── repository/  # Interface contracts
+│       │   └── exception/   # Domain exceptions
+│       ├── application/     # Use cases / services
+│       │   └── service/     # ResourceService, ReservationService, etc.
+│       ├── infrastructure/  # Framework adapters
+│       │   ├── config/      # SecurityConfig, AdminSeeder
+│       │   ├── persistence/ # JPA entities & repositories
+│       │   └── security/    # JWT filter, RateLimit filter
+│       └── presentation/    # REST controllers & DTOs
+│           ├── controller/  # ResourceController, ReservationController, etc.
+│           └── dto/         # Request/response records
+│
+├── frontend/
+│   └── src/app/
+│       ├── core/            # Services, models, guards
+│       ├── pages/           # Standalone route components
+│       │   ├── resource-list/
+│       │   ├── availability/
+│       │   ├── reservation/
+│       │   ├── payment/
+│       │   ├── login/
+│       │   ├── admin/       # Dashboard, create form, detail view
+│       │   └── my-resources/ # Edit form
+│       └── app.component.*  # Shell (nav, router-outlet)
+├── docker-compose.yml
+└── .env.example
 ```
 
-## Endpoints Principales
+## API Overview
 
-### Autenticación
-| Method | Path | Auth |
+| Endpoint | Auth | Description |
 |---|---|---|
-| POST | `/api/v1/auth/register` | Público |
-| POST | `/api/v1/auth/login` | Público |
+| `POST /api/v1/auth/login` | — | Login |
+| `POST /api/v1/auth/register` | — | Register |
+| `GET /api/v1/resources` | — | List active resources |
+| `GET /api/v1/resources/{id}` | — | Resource detail |
+| `GET /api/v1/resources/{id}/availability?date=YYYY-MM-DD` | — | Available slots |
+| `POST /api/v1/reservations` | JWT | Create reservation |
+| `GET /api/v1/reservations/my` | JWT | My reservations |
+| `POST /api/v1/reservations/{id}/cancel` | JWT | Cancel reservation |
+| `POST /api/v1/payments/checkout` | JWT | Initiate ePayco checkout |
+| `POST /api/v1/payments/webhook` | — | ePayco confirmation |
+| `GET /api/v1/my/resources` | JWT | My resources |
+| `POST /api/v1/my/resources` | JWT | Create resource |
+| `PATCH /api/v1/my/resources/{id}` | JWT | Update resource |
+| `PATCH /api/v1/my/resources/{id}/config` | JWT | Update schedule/config |
+| `PATCH /api/v1/my/resources/{id}/suspend` | JWT | Toggle active |
+| `GET /api/v1/admin/resources` | ADMIN | All resources (read-only) |
 
-### Recursos
-| Method | Path | Auth |
-|---|---|---|
-| GET | `/api/v1/resources` | Público |
-| GET | `/api/v1/resources/{id}` | Público |
-| GET | `/api/v1/resources/{id}/availability` | Público |
+## Deployment
 
-### Reservas
-| Method | Path | Auth |
-|---|---|
-| POST | `/api/v1/reservations` | Usuario |
-| GET | `/api/v1/reservations/{id}` | Usuario |
-| GET | `/api/v1/reservations/my` | Usuario |
-| POST | `/api/v1/reservations/{id}/cancel` | Usuario |
+For a real deployment, you would:
 
-### Pagos
-| Method | Path | Auth |
-|---|---|
-| POST | `/api/v1/payments` | Usuario |
-| POST | `/api/v1/payments/webhook` | Público |
-| GET | `/api/v1/payments/{id}/status` | Usuario |
+1. Set up a VM with Docker and Docker Compose
+2. Configure a domain with DNS pointing to the VM
+3. Add SSL via Let's Encrypt (use `nginx-proxy` + `acme-companion` or Caddy)
+4. Set strong `JWT_SECRET` and ePayco credentials in `.env`
+5. Use a production-grade PostgreSQL setup (managed DB or with proper backups)
+6. Consider adding rate limiting at the Nginx level and a WAF
 
-### Administración
-| Method | Path | Auth |
-|---|---|
-| POST | `/api/v1/admin/resources` | ADMIN |
-| PUT | `/api/v1/admin/resources/{id}/config` | ADMIN |
-| POST | `/api/v1/admin/resources/{id}/blocks` | ADMIN |
-| GET | `/api/v1/admin/reservations` | ADMIN |
-
-> Ver [docs/API.md](docs/API.md) para documentación completa con request/response.
-
-## Flujo de Usuario
-
-1. **Registro** → El usuario crea una cuenta
-2. **Explorar** → Consulta recursos disponibles
-3. **Reservar** → Selecciona fecha/hora y crea reserva
-4. **Pagar** → Es redirigido a la pasarela de pago
-5. **Confirmación** → Recibe confirmación por email
-
-> Ver [docs/BUSINESS.md](docs/BUSINESS.md) para flujos detallados.
-
-## Posibles Mejoras Futuras
-
-- [ ] Notificaciones por email (SendGrid, AWS SES)
-- [ ] App móvil (React Native / Flutter)
-- [ ] Panel de administración frontend
-- [ ] Sistema de membresías y descuentos
-- [ ] Lista de espera para franjas ocupadas
-- [ ] Recurrencia de reservas (semanal, mensual)
-- [ ] Migración a microservicios con Kafka
-- [ ] Caché con Redis para consultas de disponibilidad
-
-## Documentación Adicional
-
-- [Arquitectura](docs/ARCHITECTURE.md)
-- [Reglas de Negocio](docs/BUSINESS.md)
-- [API REST](docs/API.md)
-- [Integración de Pagos](docs/PAYMENTS.md)
-- [Panel de Administración](docs/ADMIN.md)
-- [Roadmap](docs/ROADMAP.md)
-
-## Licencia
+## License
 
 MIT
